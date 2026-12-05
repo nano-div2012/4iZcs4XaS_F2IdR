@@ -1,11 +1,222 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
-    <meta http-equiv="Refresh" content="0; url='https://example.com/'" />
-    <script>window.location.replace("https://example.com/");</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>REDLENS CAMERA V1</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#080506;color:white;font-family:Arial;overflow:hidden}
+button{color:white;cursor:pointer;touch-action:manipulation}
+.app{height:100dvh;max-width:500px;margin:auto;position:relative;background:radial-gradient(#270707,#080506 70%)}
+video,#result{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+#result{display:none;object-fit:contain;background:#000}
+.top{position:absolute;top:20px;left:20px;right:20px;display:flex;justify-content:space-between;z-index:2}
+.brand{font-weight:900;letter-spacing:2px;font-size:13px}
+.brand b{color:#ff2948}
+.glass{background:linear-gradient(145deg,#ffffff48,#ffffff0c);border:1px solid #ffffff65;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:inset 0 1px 3px #ffffff55,0 5px 15px #0008}
+.edit{border-radius:25px;padding:10px 20px}
+.topicons{position:absolute;top:85px;width:100%;display:flex;justify-content:center;gap:17px;z-index:2}
+.topicons button{border:0;background:none;color:#ffd21f;font-size:19px;padding:8px}
+#msg{position:absolute;top:140px;width:100%;text-align:center;font-size:11px;color:#ffffffaa;pointer-events:none}
+.zoom{position:absolute;bottom:190px;width:100%;display:flex;justify-content:center;gap:20px}
+.zoom button{background:none;border:0;padding:10px}
+.zoom .active{color:#ffd21f;background:#ffffff22;border-radius:50%}
+.bottom{position:absolute;bottom:0;width:100%;padding:12px 22px 25px;background:linear-gradient(transparent,#000 55%)}
+.capture{height:100px;display:flex;align-items:center;justify-content:space-between}
+.round{width:57px;height:57px;border-radius:50%;font-size:22px}
+.shutter{width:82px;height:82px;border-radius:50%;background:white;border:5px solid #ffffff88;box-shadow:0 0 0 3px #b51e35,0 0 20px #ff294855}
+.modes{display:flex;justify-content:center;border-radius:30px;padding:5px}
+.mode{border:0;background:none;padding:13px 16px;border-radius:25px;font-size:12px}
+.mode.active{background:#ffffff40;color:#ffd21f}
+.panel{display:none;position:absolute;z-index:5;bottom:145px;left:14px;right:14px;max-height:58%;overflow:auto;padding:20px 14px 24px;border-radius:28px}
+.panel.show{display:block}
+h3{text-align:center;font-size:14px;margin:0 0 20px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 8px}
+.tile{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:11px;font-weight:bold}
+.circle{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:linear-gradient(145deg,#ffffff55,#151113aa);border:1px solid #ffffff65;box-shadow:inset 0 2px 5px #ffffff55,0 5px 12px #0008}
+.tile.active{color:#ffd21f}
+.options{display:flex;gap:8px;overflow-x:auto;padding:8px 0 15px}
+.opt{border-radius:14px;padding:12px;background:#171113aa;border:1px solid #ffffff55;white-space:nowrap}
+.opt.active{border-color:#ff2948;color:#ff9cab}
+.note{font-size:12px;line-height:1.6;color:#ddd}
+input[type=range]{width:100%;accent-color:#ff2948}
+</style>
 </head>
-<body style="margin:0;padding:0;background-color:#ffffff;display:flex;justify-content:center;align-items:center;height:100vh;font-family:sans-serif;">
-    Redirecting...
+<body>
+<div class="app">
+<video id="cam" autoplay playsinline muted></video>
+<img id="result">
+
+<div class="top">
+ <div class="brand">RED<b>LENS</b> PRO CAMERA</div>
+ <button class="edit glass" id="edit">UBAH</button>
+</div>
+
+<div class="topicons">
+ <button id="flashTop">ϟ</button>
+ <button id="liveTop">◎</button>
+ <button id="hdrTop">HDR</button>
+ <button id="ratioTop">9:16</button>
+ <button id="filterTop">◉</button>
+ <button id="lutTop">LUT</button>
+</div>
+
+<div id="msg">REDLENS CAMERA V1</div>
+
+<div class="zoom">
+ <button class="active" data-z="1">1×</button>
+ <button data-z="2">2×</button>
+ <button data-z="3">3×</button>
+ <button data-z="5">5×</button>
+</div>
+
+<div class="panel glass" id="panel">
+ <h3 id="title">PENGATURAN KAMERA</h3>
+ <div class="grid" id="menu">
+  <button class="tile" data-a="flash"><span class="circle">ϟ</span>FLASH</button>
+  <button class="tile active" data-a="live"><span class="circle">◎</span>LIVE</button>
+  <button class="tile active" data-a="ratio"><span class="circle">▣</span>RASIO</button>
+  <button class="tile" data-a="hdr"><span class="circle">HDR</span>HDR</button>
+  <button class="tile" data-a="exposure"><span class="circle">±</span>EKSPOSUR</button>
+  <button class="tile" data-a="grid"><span class="circle">▦</span>PANDUAN</button>
+  <button class="tile" data-a="timer"><span class="circle">◷</span>TIMER</button>
+  <button class="tile" data-a="filters"><span class="circle">◉</span>FILTER</button>
+  <button class="tile" data-a="glass"><span class="circle">◌</span>GLASS</button>
+  <button class="tile" data-a="water"><span class="circle">▱</span>WATERMARK</button>
+  <button class="tile" data-a="quality"><span class="circle">HD</span>KUALITAS</button>
+  <button class="tile" data-a="about"><span class="circle">ⓘ</span>TENTANG</button>
+ </div>
+ <div id="extra" hidden></div>
+</div>
+
+<div class="bottom">
+ <div class="capture">
+  <button class="round glass" id="gallery">▧</button>
+  <button class="shutter" id="take"></button>
+  <button class="round glass" id="menuBtn">⠿</button>
+ </div>
+ <div class="modes glass">
+  <button class="mode" data-mode="VIDEO">VIDEO</button>
+  <button class="mode active" data-mode="FOTO">FOTO</button>
+  <button class="mode" data-mode="POTRET">POTRET</button>
+ </div>
+</div>
+<input type="file" id="pick" accept="image/*" hidden>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const cam=$('cam'),panel=$('panel'),menu=$('menu'),extra=$('extra');
+let stream,track,filter='Standar',timer=0,exposure=0,water=false,flash=false,zoom=1,mode='FOTO',ratio=0,live=true,hdr=false;
+let photos=[];
+const filters={
+'Standar':'none','Cerah':'brightness(1.2) saturate(1.2)',
+'Cerah Sejuk':'brightness(1.1) hue-rotate(10deg)',
+'Cerah Hangat':'brightness(1.1) sepia(.2)',
+'Dramatis':'contrast(1.4) saturate(1.2)',
+'Dramatis Sejuk':'contrast(1.3) hue-rotate(15deg)',
+'Dramatis Hangat':'contrast(1.3) sepia(.2)',
+'Noir':'grayscale(1) contrast(1.3)',
+'Perak':'grayscale(.8)','Mono':'grayscale(1)'
+};
+
+function say(t){$('msg').textContent=t}
+function main(){
+ panel.classList.add('show');menu.hidden=false;extra.hidden=true;
+ $('title').textContent='PENGATURAN KAMERA';
+}
+function sub(title,html){
+ panel.classList.add('show');menu.hidden=true;extra.hidden=false;
+ $('title').textContent=title;extra.innerHTML=html;
+}
+function back(){main()}
+$('menuBtn').onclick=main;
+$('edit').onclick=()=>panel.classList.contains('show')?panel.classList.remove('show'):main();
+
+async function start(){
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+  cam.srcObject=stream;track=stream.getVideoTracks()[0];
+  await cam.play();say('KAMERA AKTIF');
+ }catch(e){say('IZINKAN AKSES KAMERA HTTPS/WEBVIEW')}
+}
+function look(){
+ cam.style.filter=filters[filter]+' brightness('+(1+exposure*.25)+')';
+}
+function showFilters(){
+ sub('PILIH FILTER','<div class="options">'+Object.keys(filters).map(f=>`<button class="opt ${f===filter?'active':''}" data-f="${f}">${f}</button>`).join('')+'</div><button class="opt" id="back">KEMBALI</button>');
+ extra.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{filter=b.dataset.f;look();showFilters();say('FILTER '+filter)});
+ $('back').onclick=back;
+}
+$('filterTop').onclick=showFilters;
+$('lutTop').onclick=showFilters;
+
+function snap(){
+ if(!cam.videoWidth)return say('KAMERA BELUM SIAP');
+ let c=document.createElement('canvas');c.width=cam.videoWidth;c.height=cam.videoHeight;
+ let x=c.getContext('2d');x.filter=filters[filter]+' brightness('+(1+exposure*.25)+')';x.drawImage(cam,0,0,c.width,c.height);
+ if(water){x.filter='none';x.fillStyle='white';x.font='bold 28px Arial';x.fillText('REDLENS',c.width-180,c.height-25)}
+ let url=c.toDataURL('image/jpeg',.95);photos.unshift(url);
+ $('result').src=url;$('result').style.display='block';cam.style.display='none';say('FOTO TERSIMPAN DI GALERI REDLENS');
+}
+$('take').onclick=()=>{
+ if(!stream)return start();
+ if(mode==='VIDEO')return say('VIDEO BELUM TERSEDIA DI V1');
+ if(timer){say('TIMER '+timer+' DETIK');setTimeout(snap,timer*1000)}
+ else snap();
+};
+$('gallery').onclick=()=>{
+ if(!photos.length)return $('pick').click();
+ sub('GALERI','<div class="options">'+photos.map((p,i)=>`<a href="${p}" download="REDLENS-${i+1}.jpg"><img src="${p}" width="80" style="border-radius:12px"></a>`).join('')+'</div><button class="opt" id="back">KEMBALI</button>');
+ $('back').onclick=back;
+};
+$('pick').onchange=e=>{let f=e.target.files[0];if(f){$('result').src=URL.createObjectURL(f);$('result').style.display='block';cam.style.display='none'}};
+
+menu.querySelectorAll('[data-a]').forEach(b=>b.onclick=async()=>{
+ let a=b.dataset.a;
+ if(a==='filters')return showFilters();
+ if(a==='flash'){
+  if(!track)return say('KAMERA BELUM AKTIF');
+  try{if(!track.getCapabilities().torch)return say('FLASH TIDAK DIDUKUNG');flash=!flash;await track.applyConstraints({advanced:[{torch:flash}]});b.classList.toggle('active',flash);say(flash?'FLASH AKTIF':'FLASH MATI')}catch(e){say('FLASH TIDAK TERSEDIA')}
+ }
+ if(a==='live'){live=!live;b.classList.toggle('active',live);say('LIVE '+(live?'AKTIF':'MATI'))}
+ if(a==='hdr'){hdr=!hdr;b.classList.toggle('active',hdr);say('HDR '+(hdr?'AKTIF':'MATI'))}
+ if(a==='ratio'){ratio=(ratio+1)%3;$('ratioTop').textContent=['9:16','4:3','1:1'][ratio];say('RASIO '+$('ratioTop').textContent)}
+ if(a==='exposure'){
+  sub('EKSPOSUR',`<input id="exp" type="range" min="-1" max="1" step=".1" value="${exposure}"><p class="note">Atur kecerahan foto.</p><button class="opt" id="back">KEMBALI</button>`);
+  $('exp').oninput=e=>{exposure=+e.target.value;look()};$('back').onclick=back;
+ }
+ if(a==='timer'){
+  sub('TIMER','<div class="options">'+[0,3,5,10].map(n=>`<button class="opt" data-t="${n}">${n?n+' DETIK':'MATI'}</button>`).join('')+'</div>');
+  extra.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{timer=+x.dataset.t;main();say('TIMER '+timer+' DETIK')});
+ }
+ if(a==='grid'){b.classList.toggle('active');say('PANDUAN DIPILIH')}
+ if(a==='water'){water=!water;b.classList.toggle('active',water);say('WATERMARK '+(water?'AKTIF':'MATI'))}
+ if(a==='quality'){
+  sub('KUALITAS HD','<div class="options">'+['720P','1080P','4K'].map(q=>`<button class="opt" data-q="${q}">${q}</button>`).join('')+'</div><p class="note">Resolusi akhir mengikuti sensor dan dukungan kamera HP.</p><button class="opt" id="back">KEMBALI</button>');
+  extra.querySelectorAll('[data-q]').forEach(x=>x.onclick=()=>say('TARGET '+x.dataset.q+' DIPILIH'));
+  $('back').onclick=back;
+ }
+ if(a==='glass')say('EFEK GLASS AKTIF');
+ if(a==='about'){sub('TENTANG','<p class="note">REDLENS CAMERA V1<br>Glass 3D Camera.</p><button class="opt" id="back">KEMBALI</button>');$('back').onclick=back}
+});
+
+$('flashTop').onclick=()=>menu.querySelector('[data-a=flash]').click();
+$('liveTop').onclick=()=>menu.querySelector('[data-a=live]').click();
+$('hdrTop').onclick=()=>menu.querySelector('[data-a=hdr]').click();
+$('ratioTop').onclick=()=>menu.querySelector('[data-a=ratio]').click();
+
+document.querySelectorAll('[data-z]').forEach(b=>b.onclick=async()=>{
+ zoom=+b.dataset.z;
+ document.querySelectorAll('[data-z]').forEach(x=>x.classList.toggle('active',x===b));
+ try{let cap=track.getCapabilities();if(cap.zoom)await track.applyConstraints({advanced:[{zoom:Math.min(cap.zoom.max,zoom)}]});else cam.style.transform=`scale(${zoom})`}
+ catch(e){cam.style.transform=`scale(${zoom})`}
+});
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+ mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('active',x===b));say('MODE '+mode);
+});
+start();
+</script>
 </body>
 </html>
